@@ -716,10 +716,42 @@ export function createSessionManager(ctx, options) {
   /**
    * 宿主自己的路径编码入口。移动时必须用它同时算出源 / 目标路径，
    * 否则插件自研的 projectKey 一旦与宿主不同，日志就会写到宿主扫不到的目录。
+   *
+   * 0.3.0 起 `locate()` 退化成 jsonl 后端的私有成员，公开入口是 `list()`
+   * 快照里的 `location`；这里优先用快照，取不到再退回 `locate()`，
+   * 最后才用命名约定推导（sqlite 后端没有任何单会话文件，前两步都会落空）。
    */
-  function locateLogPath(sp, header) {
+  const logPathCache = new WeakMap();
+
+  function logPathIndex(sp) {
+    if (!sp || typeof sp.list !== "function") return null;
+    const now = Date.now();
+    const cached = logPathCache.get(sp);
+    if (cached && now - cached.at < 2000) return cached.map;
+    const map = new Map();
     try {
-      if (sp && typeof sp.locate === "function") {
+      for (const snapshot of sp.list()) {
+        const id = snapshot && snapshot.header && snapshot.header.id;
+        const location = snapshot && snapshot.location;
+        if (typeof id !== "string") continue;
+        if (!location || location.kind !== "jsonl") continue;
+        if (typeof location.path !== "string" || location.path === "") continue;
+        map.set(id, location.path);
+      }
+    } catch {
+      return null;
+    }
+    logPathCache.set(sp, { at: now, map });
+    return map;
+  }
+
+  function locateLogPath(sp, header) {
+    if (!sp || !header || typeof header.id !== "string") return "";
+    const index = logPathIndex(sp);
+    const snapshotPath = index ? index.get(header.id) : "";
+    if (typeof snapshotPath === "string" && snapshotPath !== "") return snapshotPath;
+    try {
+      if (typeof sp.locate === "function") {
         const located = sp.locate(header);
         if (located && typeof located.path === "string" && located.path !== "") return located.path;
       }

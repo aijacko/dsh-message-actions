@@ -188,7 +188,7 @@
 1. **确认版本**
    - 修改 `package.json.version`（修复类 +1 patch，功能类 +1 minor）。
    - 同步更新 `src/i18n.cjs` 与 `market/index.json` 的描述（如功能有变）。
-   - 确认 `package.json` 顶层声明宿主范围：`"engines": { "dsh": "^0.2.2-rc.1" }`。宿主安装校验只认顶层 `engines.dsh`；`dsh.engines.dsh` 仅影响市场徽章展示。缺这段时市场卡片显示「未声明宿主要求」。范围只写实际验证过的版本，不写未验证的低版本。
+   - 确认 `package.json` 顶层声明宿主范围：`"engines": { "dsh": "^0.3.0-rc.5" }`。宿主安装校验只认顶层 `engines.dsh`；`dsh.engines.dsh` 仅影响市场徽章展示。缺这段时市场卡片显示「未声明宿主要求」。范围只写实际验证过的版本，不写未验证的低版本。
    - `npm run build`，确认设置页版本号与新版本一致。
 
 2. **验证**
@@ -355,3 +355,17 @@
 | README 截图 | 中英文各补「界面预览 / Screenshots」四图（消息操作与费用卡片、设置·消息操作、设置·会话管理、设置·费用统计），地址为 `raw.githubusercontent.com/.../main/pic/*.png` |
 | 旧截图 | `pic/` 已换成 0.2.8 实拍：中文 `1–4.png`、英文 `1en–4en.png`；0.2.1 时代的设置页旧图已不再引用 |
 | 验证 | `node build.mjs` 正常；`check.mjs` 3057 通过；`e2e-sessions.mjs` 86 通过 |
+
+### I7 0.3.0：适配 DSH 0.3.0-rc.5
+
+宿主从 `0.2.2-rc.5` 升到 `0.3.0-rc.5`（desktop 0.3.0-rc.5、Electron 44.11.5、Node 24.22.3）。
+
+| 项目 | 内容 |
+|---|---|
+| 阻断点 | 旧 `engines.dsh: "^0.2.2-rc.1"` 在 0.3.0-rc.5 上不满足（`^0.2.x` 上界 <0.3.0），宿主会禁用插件行；已改为 `^0.3.0-rc.5` |
+| 路径解析 | 0.3.0 起 `sessionPersistence.locate()` 降为 jsonl 后端的私有成员，公开入口是 `list()` 快照的 `location`。`locateLogPath` 改为：快照 `location(kind=jsonl).path` → `locate()` → 命名约定兜底；快照索引按 `sp` 缓存 2s |
+| SQLite 后端 | 0.3.0 新增 `dsh-session-persistence-sqlite`（单库 `.segments/sessions.sqlite`，无单会话文件、无 `location`/`sizeBytes`）。桌面默认仍为 jsonl；若切到 sqlite，`sp.root` 缺失导致 `available:false`，回收站/删除/恢复等磁盘类功能自动停用，不抛异常 |
+| 契约外依赖 | `sp.root`、`locate()`、`workspaceRegistry` 的会话索引方法在 0.3.0 均为 private（运行时仍在），已全部带 `typeof` 兜底 |
+| 归档 | `workspaceRegistry.archiveSession(id, { stopActivity })` 新增可选项；插件仍对运行中会话返回 `SESSION_RUNNING`，未改变行为 |
+| 测试断言 | 市场索引断言由「最新版本等于当前版本」改为「当前版本不低于最新发布版本」，使 bump 后、发版前也能通过 |
+| 验证 | `build.mjs` 正常；`check.mjs` 3063 通过；`e2e-sessions.mjs` 86 通过；安装副本 15/15 SHA256 一致 |

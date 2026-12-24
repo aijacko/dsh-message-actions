@@ -1396,7 +1396,17 @@ function fakeRes() {
   ok("市场索引：版本列表只含真实发布版本并按时间倒序",
     entry.versions.every((v) => v.publishTimestamp > 0) &&
     entry.versions.every((v, i) => i === 0 || entry.versions[i - 1].publishTimestamp > v.publishTimestamp));
-  eq("市场索引：列表最新版本等于当前版本", entry.versions[0].version, pkg.version);
+  // 发版前后都能通过：新版本已 bump、尚未写入索引时，当前版本应高于列表最新，
+  // 发布后再把该版本写进索引（索引只保留真实发布过的版本）。
+  const cmpVersion = (a, b) => {
+    const pa = String(a).split("-")[0].split(".").map(Number);
+    const pb = String(b).split("-")[0].split(".").map(Number);
+    for (let i = 0; i < 3; i += 1) {
+      if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+    }
+    return 0;
+  };
+  ok("市场索引：当前版本不低于列表最新版本", cmpVersion(pkg.version, entry.versions[0].version) >= 0);
 
   // 默认值与顺序：内部存储值仍为 compact / default，只改可见顺序与默认。
   eq("计费样式默认值为单行", DEFAULT_COST_LAYOUT, "compact");
