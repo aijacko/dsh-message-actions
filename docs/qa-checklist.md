@@ -369,3 +369,4 @@
 | 归档 | `workspaceRegistry.archiveSession(id, { stopActivity })` 新增可选项；插件仍对运行中会话返回 `SESSION_RUNNING`，未改变行为 |
 | 测试断言 | 市场索引断言由「最新版本等于当前版本」改为「当前版本不低于最新发布版本」，使 bump 后、发版前也能通过 |
 | 验证 | `build.mjs` 正常；`check.mjs` 3063 通过；`e2e-sessions.mjs` 86 通过；安装副本 15/15 SHA256 一致 |
+| 发布 | 提交 `70529d0`，tag `v0.3.0`；npm `0.3.0`（`2026-12-24T03:09:27.603Z`，epoch `1798081767`），shasum `350f6741e3032c1e3e6e6b10ae0996633cedc18c`，14 文件 / 185.0 kB |
